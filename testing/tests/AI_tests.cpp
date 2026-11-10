@@ -44,25 +44,26 @@ bool simulate_game(std::string AI_1, std::string AI_2, int expected_winner=1){
 
      if (expected_winner == 1 && result == std::string("player 1 wins")) return true;
      if (expected_winner == 2 && result == std::string("player 2 wins")) return true;
+     std::cout<<expected_winner<<" "<<result<<std::endl;
      return false;
 }
 
 double calcWinrate(std::string AI_1, std::string AI_2, const int trials, int expected_winner=1) {
     if (expected_winner != 1 && expected_winner != 2) throw range_error("Called with an expected winner that is not 1 or 2");
-    if (cores == 0){
+    if (cores == 0){ 
         int winCount = 0;
-          for (int i = 0; i < trials; i++){
-               if (simulate_game(AI_1, AI_2, expected_winner)) winCount++;
-          } 
-          return static_cast<double>(winCount)/trials; 
+        for (int i = 0; i < trials; i++){
+            if (simulate_game(AI_1, AI_2, expected_winner)) winCount++;
+        } 
+        return static_cast<double>(winCount)/trials; 
     } else {
         int winCount = 0;
         std::packaged_task<bool(std::string,std::string,int)>task(&simulate_game);
         std::packaged_task<bool(std::string,std::string,int)>task2(&simulate_game);
-            auto result = task.get_future();
+        auto result = task.get_future();
         auto result2 = task2.get_future();
-        std::thread t(std::move(task), AI_1, AI_2, 1);
-        std::thread t2(std::move(task2), AI_1, AI_2, 1);
+        std::thread t(std::move(task), AI_1, AI_2, expected_winner);
+        std::thread t2(std::move(task2), AI_1, AI_2, expected_winner);
         t.join();
         t2.join();
         if (result.get()) winCount++;
@@ -105,8 +106,20 @@ TEST(AItest, OurVsPoor) {
 failed"; 
 }
 
+TEST(AItest, PoorVsOurs) {
+     double winrateOurVsPoor = calcWinrate(poorAI, ourAI, 1, 2);
+     EXPECT_GE(winrateOurVsPoor, expectedWinrate) << "Our AI vs Poor AI \
+failed"; 
+}
+
 TEST(AItest, OurVsAverage) {
      double winrateOurVsAverage = calcWinrate(ourAI, averageAI, 1);
+     EXPECT_GE(winrateOurVsAverage, expectedWinrate) << "Our AI vs AverageAI \
+failed"; 
+
+}
+TEST(AItest, AverageVsOur) {
+     double winrateOurVsAverage = calcWinrate(averageAI, ourAI, 1, 2);
      EXPECT_GE(winrateOurVsAverage, expectedWinrate) << "Our AI vs AverageAI \
 failed"; 
 }
