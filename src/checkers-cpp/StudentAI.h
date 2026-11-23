@@ -17,7 +17,7 @@ constexpr int BLACK_PLAYER{1};
 constexpr int WHITE_PLAYER{2};
 constexpr int DRAW{-1};
 constexpr double EXPLORATION_RATE{1.4};
-constexpr int SIMULATIONS{1000};
+constexpr int SIMULATIONS{1500};
 
 class StudentAI : public AI {
   public:
@@ -67,6 +67,7 @@ class MCTree {
         MCTSNode* getParent() const;
         const vector<unique_ptr<MCTSNode>>& getChildren() const;
         size_t unexpandedMoveCount() const;
+        const Move& getNextUnexpandedMove() const;
     };
 
     double explorationRate;
