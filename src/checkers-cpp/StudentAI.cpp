@@ -61,7 +61,7 @@ MCTree::MCTSNode* MCTree::MCTSNode::expandOne() {
         return nullptr;
     }
 
-    const Move nextMove = unexpandedMoves.back();
+    const Move nextMove = getNextUnexpandedMove();
     Board nextBoard = board;
     nextBoard.makeMove(nextMove, movingPlayer);
 
@@ -109,6 +109,10 @@ size_t MCTree::MCTSNode::unexpandedMoveCount() const {
     return unexpandedMoves.size();
 }
 
+const Move& MCTree::MCTSNode::getNextUnexpandedMove() const {
+    return unexpandedMoves.back();
+}
+
 MCTree::MCTree(const Board& position, int aiPlayer, double explorationRate)
     : explorationRate(explorationRate), root(position, Move(), aiPlayer),
       player(aiPlayer) {}
@@ -143,6 +147,23 @@ MCTree::MCTSNode& MCTree::selectChild(MCTSNode& node, int s) {
     return *best->second;
 }
 
+bool probeImmediateWin(Board& board, const Move& move, int player,
+                       int nextPlayer) {
+    const int tieCount = board.tieCount;
+    const int blackCount = board.blackCount;
+    const int whiteCount = board.whiteCount;
+
+    board.makeMove(move, player);
+    const bool won = board.tieCount < board.tieMax &&
+                     board.getAllPossibleMoves(nextPlayer).empty();
+    board.Undo();
+
+    board.tieCount = tieCount;
+    board.blackCount = blackCount;
+    board.whiteCount = whiteCount;
+    return won;
+}
+
 int MCTree::rollout(const MCTSNode& node) {
     if (node.isTerminal()) {
         return node.getResult();
@@ -160,15 +181,22 @@ int MCTree::rollout(const MCTSNode& node) {
             moves.insert(moves.end(), group.begin(), group.end());
         }
 
+        const int nextPlayer = oppositePlayer(currentPlayer);
         if (moves.empty()) {
-            return oppositePlayer(currentPlayer);
+            return nextPlayer;
+        }
+
+        for (const Move& candidate : moves) {
+            if (probeImmediateWin(simBoard, candidate, currentPlayer, nextPlayer)) {
+                return currentPlayer;
+            }
         }
 
         // Pick uniformly across all legal moves.
         std::uniform_int_distribution<size_t> pick(0, moves.size() - 1);
         const Move& move = moves[pick(rng)];
         simBoard.makeMove(move, currentPlayer);
-        currentPlayer = oppositePlayer(currentPlayer);
+        currentPlayer = nextPlayer;
     }
 }
 
@@ -198,6 +226,9 @@ Move MCTree::search(int simulations) {
 
     if (root.isTerminal())
         throw std::logic_error("Cannot search a terminal position.");
+
+    if (root.getChildren().empty() && root.unexpandedMoveCount() == 1)
+        return root.getNextUnexpandedMove();
 
     for (int sim{}; sim < simulations; ++sim) {
         MCTSNode* node = &root;
