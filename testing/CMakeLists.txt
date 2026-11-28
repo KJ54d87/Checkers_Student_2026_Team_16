@@ -41,9 +41,11 @@ add_executable(
 target_link_libraries(
   AI_test
   src 
+  benchmarking
   GTest::gtest_main
 )
-target_include_directories(AI_test PUBLIC "../src/checkers-cpp" "${CMAKE_CURRENT_BINARY_DIR}")
+target_include_directories(AI_test PUBLIC "../benchmarking" "../src/checkers-cpp" "${CMAKE_CURRENT_BINARY_DIR}")
+
 
 add_executable(
   ThreadPool_test

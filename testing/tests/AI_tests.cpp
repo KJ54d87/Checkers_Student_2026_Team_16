@@ -9,6 +9,7 @@
 #include "Board.h"
 #include "StudentAI.h"
 #include <gtest/gtest.h>
+#include "ThreadPool.h"
 
 const std::string commandStart("cd ../Tools/ && python3 AI_Runner.py 8 8 3 \
 l ");
