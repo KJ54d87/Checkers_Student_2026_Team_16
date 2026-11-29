@@ -62,6 +62,7 @@ MCTree::MCTSNode* MCTree::MCTSNode::expandOne() {
     }
 
     const Move nextMove = getNextUnexpandedMove();
+
     Board nextBoard = board;
     nextBoard.makeMove(nextMove, movingPlayer);
 

@@ -31,6 +31,8 @@ add_library(src
 add_library(benchmarking
   ../benchmarking/ThreadPool.cpp
   ../benchmarking/CreateAI.cpp
+  ../benchmarking/Utils.cpp
+  ../benchmarking/Benchmark.cpp
 )
 
 enable_testing()
@@ -55,9 +57,10 @@ add_executable(
 target_link_libraries(
   ThreadPool_test
   benchmarking
+  src
   GTest::gtest_main
 )
-target_include_directories(ThreadPool_test PUBLIC "../benchmarking" "${CMAKE_CURRENT_BINARY_DIR}")
+target_include_directories(ThreadPool_test PUBLIC "../benchmarking" "../src/checkers-cpp" "${CMAKE_CURRENT_BINARY_DIR}")
 
 add_executable(
   CreateAI_test
@@ -68,7 +71,7 @@ target_link_libraries(
   benchmarking
   GTest::gtest_main
 )
-target_include_directories(CreateAI_test PUBLIC "../benchmarking" "${CMAKE_CURRENT_BINARY_DIR}")
+target_include_directories(CreateAI_test PUBLIC "../benchmarking"  "${CMAKE_CURRENT_BINARY_DIR}")
 
 include(GoogleTest)
 #gtest_discover_tests(MCTree_test)
