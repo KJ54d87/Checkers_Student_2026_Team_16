@@ -50,10 +50,17 @@ TEST(ThreadPoolBenchmark, decreasing_returns){
 
     perf_record.open("record.txt", std::ios_base::app);
     if (!perf_record.is_open()) throw "Unable to open record.txt";
+    perf_record << "tasks, time (s), winrate (vs random)\n";
+
+    for (int tasks = 0; tasks < cores; tasks++){
+        const auto start = std::chrono::system_clock::now();
+        double winrateRandomVsOur = calcWinrate(randomAI, ourAI, tasks);
+        const auto end = std::chrono::system_clock::now();
+        auto time = end - start;
         
-    const auto startSerial = std::chrono::steady_clock::now();
-    double winrateRandomVsOur = calcWinrate(randomAI, ourAI, 1, 2);
-    const auto endSerial = std::chrono::steady_clock::now();
-    //EXPECT_GE(winrateRandomVsOur, expectedWinrate) << "Random AI vs Our AI \
-        failed"; 
+        perf_record << tasks << ", " 
+            << std::chrono::duration_cast<std::chrono::minutes> (time).count()
+            <<  ", " << winrateRandomVsOur << "\n";
+    }
+    perf_record.close();
 }
