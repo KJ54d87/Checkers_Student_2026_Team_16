@@ -5,6 +5,7 @@
 #include "CreateAI.h"
 #include <gtest/gtest.h>
 #include "Utils.h"
+#include "Benchmark.h"
 
 std::filesystem::directory_entry SRC_DIR 
      {std::filesystem::path ("../src/checkers-cpp")};
@@ -60,9 +61,12 @@ TEST(CreateAITest, simulate_game_lobotomized_AI_should_lose) {
      create_AI(normal_AI_dir, "normal_AI", normal_config_path);
      create_AI(dumb_AI_dir, "dumb_AI", dumb_config_path);
      
-     bool NormalAIWins = simulate_game(normal_AI_dir.path() / "main.cpp", 
-          dumb_AI_dir.path() / "main.cpp");
+     bool NormalAIWins = simulate_game(normal_AI_dir.path() / "main", 
+          dumb_AI_dir.path() / "main");
+     bool DumbAILoses = simulate_game(normal_AI_dir.path() / "main", 
+          dumb_AI_dir.path() / "main", 2);
 
 
      EXPECT_TRUE(NormalAIWins);
+     EXPECT_FALSE(DumbAILoses);
 }

@@ -3,7 +3,7 @@
 #include <iostream>
 #include <fstream>
 #include <filesystem>
-#include <map>
+#include <cmath>
 
 namespace fs=std::filesystem;
 
@@ -17,19 +17,6 @@ const std::filesystem::directory_entry source_directory{std::filesystem::path(
      "../src/checkers-cpp")};
 const std::filesystem::directory_entry temp{"/tmp"};
 
-bool simulate_game(fs::path AI_1, fs::path AI_2){
-     //std::system();
-     //std::ifstream log("/tmp/log");
-     //std::string result; 
-     //if (log.is_open()){
-     //     std::getline(log, result);
-     //}
-
-     //if (expected_winner == 1 && result == std::string("player 1 wins")) return true;
-     //if (expected_winner == 2 && result == std::string("player 2 wins")) return true;
-     //return false;
-}
-
 void create_AI(std::filesystem::directory_entry location, 
      std::string name, std::filesystem::path config) {
      //copy to temp
@@ -40,13 +27,23 @@ void create_AI(std::filesystem::directory_entry location,
      float value;
 
      //sed -i 's/DRAW_REWARD.*/DRAW_REWARD{0.7};/' StudentAI.h 
-     while (config_file >> variable >> value){
-          std::system(
-               (replaceStart + " 's/" 
-               + variable + ".*/"
-               + variable + "{" + std::to_string(value) + "};/' "
-               + fs::canonical(fs::path(location) / "StudentAI.h").string())
-               .c_str());
+     while (config_file.is_open() && config_file >> variable >> value){
+          if (std::floor(value) == value) {
+               std::system(
+                    (replaceStart + " 's/"
+                    + variable + ".*/"
+                    + variable + "{" + std::to_string(static_cast<int> (value))
+                    + "};/' "
+                    + fs::canonical(fs::path(location) / "StudentAI.h").string())
+                    .c_str());
+          } else {
+               std::system(
+                    (replaceStart + " 's/"
+                    + variable + ".*/"
+                    + variable + "{" + std::to_string(value) + "};/' "
+                    + fs::canonical(fs::path(location) / "StudentAI.h").string())
+                    .c_str());
+          }
      }
      //make
      std::system(
