@@ -69,3 +69,9 @@ TEST(AItest, AverageVsOur) {
     EXPECT_GE(winrateOurVsAverage, expectedWinrate) << "Our AI vs AverageAI \
         failed"; 
 }
+
+TEST(AItest, GoodVsOur) {
+    double winrateOurVsAverage = calcWinrate(goodAI, ourAI, cores, 2);
+    EXPECT_GE(winrateOurVsAverage, expectedWinrate) << "Our AI vs AverageAI \
+        failed"; 
+}

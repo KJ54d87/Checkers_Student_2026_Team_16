@@ -47,20 +47,30 @@ TEST(ThreadPoolBenchmark, decreasing_returns){
     
     system("lscpu >> record.txt");
     system("uname -a  >> record.txt");
+    system("uptime  >> record.txt");
 
     perf_record.open("record.txt", std::ios_base::app);
     if (!perf_record.is_open()) throw "Unable to open record.txt";
-    perf_record << "tasks, time (s), winrate (vs random)\n";
+    perf_record << "trials, time (M), winrate (vs random), uptime\n";
 
-    for (int tasks = 0; tasks < cores; tasks++){
+    std::ofstream file_creator("cpu_usage.txt");
+    file_creator.close();
+
+    for (int tasks = 1; tasks <= cores*2; tasks+=2){
         const auto start = std::chrono::system_clock::now();
-        double winrateRandomVsOur = calcWinrate(randomAI, ourAI, tasks);
+        double winrateRandomVsOur = calcWinrate(ourAI, randomAI, tasks);
         const auto end = std::chrono::system_clock::now();
         auto time = end - start;
         
         perf_record << tasks << ", " 
             << std::chrono::duration_cast<std::chrono::minutes> (time).count()
-            <<  ", " << winrateRandomVsOur << "\n";
+            <<  ", " << winrateRandomVsOur << std::endl;
+        
+        std::cout << tasks << ", " 
+            << std::chrono::duration_cast<std::chrono::minutes> (time).count()
+            <<  ", " << winrateRandomVsOur << std::endl;
+        system("uptime  >> cpu_usage.txt");
     }
+
     perf_record.close();
 }
