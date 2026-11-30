@@ -3,6 +3,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <utility>
+#include <mutex>
 
 //The following part should be completed by students.
 //The students can modify anything except the class name and exisiting functions and varibles.
@@ -84,6 +85,7 @@ int MCTree::MCTSNode::getResult() const { return result; }
 int MCTree::MCTSNode::getMovingPlayer() const { return movingPlayer; }
 
 double MCTree::MCTSNode::averageReward() const {
+    scoped_lock(ws_lock);
     return s_i == 0 ? 0.0 : w_i / s_i;
 }
 
@@ -91,6 +93,7 @@ void MCTree::MCTSNode::recordReward(double reward) {
     if (!isfinite(reward) || reward < 0.0 || reward > 1.0) {
         throw invalid_argument("MCTS reward must be between 0 and 1");
     }
+    scoped_lock(ws_lock);
     w_i += reward;
     ++s_i;
 }
@@ -241,8 +244,10 @@ Move MCTree::search(int simulations) {
         if (!node->isTerminal()) {
             node = node->expandOne();
         }
-
-        backpropagate(*node, rollout(*node));
+        
+        auto back = [this, node](){backpropagate(*node, rollout(*node));};
+        back();
+        //backpropagate(*node, rollout(*node));
     }
 
     const auto& children = root.getChildren();
@@ -254,3 +259,45 @@ Move MCTree::search(int simulations) {
 
     return (*best)->getMove();
 }
+
+ThreadPool2::ThreadPool2(int num_threads){
+    stop = false;
+    tasks = std::queue<std::function<void()>>();
+    for (int i = 0; i<num_threads; i++){
+        threads.push_back(std::thread([this]{
+            while (true){
+                queue_mutex.lock();
+                std::function<void()> func;
+                if (!tasks.empty()){
+                    func = tasks.front();
+                    tasks.pop();
+                } else {
+                    if (stop) {
+                        queue_mutex.unlock();
+                        return;
+                    }
+                }
+                queue_mutex.unlock();
+                if (func) func(); //Causing a bad_function_call for some reason
+            }            
+        }));
+    }
+}
+
+ThreadPool2::~ThreadPool2(){
+    stop = true;
+    for (int i = 0; i < threads.size(); i++){
+        threads[i].join();
+    }
+}
+void ThreadPool2::enqueue(std::function<void()> func){
+    queue_mutex.lock();
+    tasks.push(func);
+    queue_mutex.unlock();
+    
+}
+
+bool ThreadPool2::empty(){
+    return tasks.empty();
+}
+

@@ -20,6 +20,8 @@ cmake-build-*/
 .envrc
 .clang-format
 perf.data
+*.txt
+*.nfs*
 
 # submission zip files
 Tools/*.zip

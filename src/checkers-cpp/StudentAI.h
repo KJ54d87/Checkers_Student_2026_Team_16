@@ -5,6 +5,7 @@
 #include <memory>
 #include <random>
 #include <vector>
+#include <mutex>
 #pragma once
 
 //The following part should be completed by students.
@@ -18,6 +19,7 @@ constexpr int WHITE_PLAYER{2};
 constexpr int DRAW{-1};
 constexpr double EXPLORATION_RATE{1.4};
 constexpr int SIMULATIONS{1500};
+constexpr int EVALUATIONS{2};
 
 class StudentAI : public AI {
   public:
@@ -41,6 +43,7 @@ class MCTree {
         int movingPlayer;
 
       public:
+        mutex ws_lock;
         double w_i;
         unsigned int s_i;
 
@@ -85,3 +88,31 @@ class MCTree {
 };
 
 #endif //STUDENTAI_H
+
+#ifndef THREAD_POOl2
+#define THREAD_POOL2
+
+#include <condition_variable>
+#include <functional>
+#include <iostream>
+#include <mutex>
+#include <queue>
+#include <thread>
+
+//Stolen off of geeks for geeks lol
+
+class ThreadPool2{
+    public:
+        ThreadPool2(int num_threads=std::thread::hardware_concurrency());
+        ~ThreadPool2();
+        void enqueue(std::function<void()>);
+        bool empty();
+
+    private:
+        std::vector<std::thread> threads;
+        std::queue<std::function<void()>> tasks;
+        std::mutex queue_mutex;
+        bool stop;
+};
+
+#endif

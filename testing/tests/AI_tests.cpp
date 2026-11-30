@@ -35,7 +35,7 @@ TEST(AIBenchmark, ThreadedIsFasterThanSerial) {
 }
 
 TEST(AItest, RandomVsOur) {
-    double winrateRandomVsOur = calcWinrate(randomAI, ourAI, cores, 2);
+    double winrateRandomVsOur = calcWinrate(randomAI, ourAI, 2, 2);
     EXPECT_GE(winrateRandomVsOur, expectedWinrate) << "Random AI vs Our AI \
         failed"; 
 }
