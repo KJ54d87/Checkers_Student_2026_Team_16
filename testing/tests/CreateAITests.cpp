@@ -63,10 +63,10 @@ TEST(CreateAITest, simulate_game_lobotomized_AI_should_lose) {
      
      bool NormalAIWins = simulate_game(normal_AI_dir.path() / "main", 
           dumb_AI_dir.path() / "main");
-     bool DumbAILoses = simulate_game(normal_AI_dir.path() / "main", 
+     bool DumbAIWins = simulate_game(normal_AI_dir.path() / "main", 
           dumb_AI_dir.path() / "main", 2);
 
 
      EXPECT_TRUE(NormalAIWins);
-     EXPECT_FALSE(DumbAILoses);
+     EXPECT_FALSE(DumbAIWins);
 }

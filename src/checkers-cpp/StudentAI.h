@@ -43,7 +43,7 @@ class MCTree {
         int movingPlayer;
 
       public:
-        mutex ws_lock;
+        mutable mutex ws_lock;
         double w_i;
         unsigned int s_i;
 

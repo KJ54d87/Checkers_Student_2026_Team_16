@@ -85,7 +85,7 @@ int MCTree::MCTSNode::getResult() const { return result; }
 int MCTree::MCTSNode::getMovingPlayer() const { return movingPlayer; }
 
 double MCTree::MCTSNode::averageReward() const {
-    scoped_lock(ws_lock);
+    std::lock_guard<std::mutex> guard(ws_lock);
     return s_i == 0 ? 0.0 : w_i / s_i;
 }
 
@@ -93,7 +93,7 @@ void MCTree::MCTSNode::recordReward(double reward) {
     if (!isfinite(reward) || reward < 0.0 || reward > 1.0) {
         throw invalid_argument("MCTS reward must be between 0 and 1");
     }
-    scoped_lock(ws_lock);
+    std::lock_guard<std::mutex> guard(ws_lock);
     w_i += reward;
     ++s_i;
 }
@@ -246,8 +246,8 @@ Move MCTree::search(int simulations) {
         }
         
         auto back = [this, node](){backpropagate(*node, rollout(*node));};
-        back();
-        //backpropagate(*node, rollout(*node));
+        ThreadPool2 pool{};
+        for (int i = 0; i < EVALUATIONS; i++) pool.enqueue(back);
     }
 
     const auto& children = root.getChildren();

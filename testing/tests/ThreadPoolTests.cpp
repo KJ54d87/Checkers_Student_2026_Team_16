@@ -1,6 +1,8 @@
 #include <thread>
 #include <iostream>
 #include <fstream>
+#include "CreateAI.h"
+#include "Utils.h"
 #include "ThreadPool.h"
 #include "Benchmark.h"
 #include <gtest/gtest.h>
@@ -28,7 +30,7 @@ TEST(ThreadPooltest, multiple_tasks) {
     const int tasks = 10;
     int num = 0;
     std::mutex finished_mutex[tasks];
-    
+
     for (int i = 0; i < tasks; i++){
         finished_mutex[i].lock();
         pool.enqueue([&num, &finished_mutex, i](){++num; finished_mutex[i].unlock();});
@@ -44,7 +46,7 @@ TEST(ThreadPoolBenchmark, decreasing_returns){
     std::ofstream perf_record("record.txt");
     if (!perf_record.is_open()) throw "Unable to open record.txt";
     perf_record.close();
-    
+
     system("lscpu >> record.txt");
     system("uname -a  >> record.txt");
     system("uptime  >> record.txt");
@@ -61,11 +63,11 @@ TEST(ThreadPoolBenchmark, decreasing_returns){
         double winrateRandomVsOur = calcWinrate(ourAI, randomAI, tasks);
         const auto end = std::chrono::system_clock::now();
         auto time = end - start;
-        
+
         perf_record << tasks << ", " 
             << std::chrono::duration_cast<std::chrono::minutes> (time).count()
             <<  ", " << winrateRandomVsOur << std::endl;
-        
+
         std::cout << tasks << ", " 
             << std::chrono::duration_cast<std::chrono::minutes> (time).count()
             <<  ", " << winrateRandomVsOur << std::endl;
@@ -73,4 +75,27 @@ TEST(ThreadPoolBenchmark, decreasing_returns){
     }
 
     perf_record.close();
+}
+
+TEST(ThreadPoolBenchmark, increased_evals_wins){
+    auto normal_AI_dir = create_uncontested_tmp_dir();
+    auto dumb_AI_dir = create_uncontested_tmp_dir();
+
+    fs::path normal_config_path = normal_AI_dir.path() / "config.txt";
+    std::ofstream normal_config_file{normal_config_path};
+    normal_config_file << "EVALUATIONS 2\n";
+    normal_config_file.close();
+
+    fs::path dumb_config_path = dumb_AI_dir.path() / "config.txt";
+    std::ofstream dumb_config_file{dumb_config_path};
+    dumb_config_file << "EVALUATIONS 1\n";
+    dumb_config_file.close();
+
+    create_AI(normal_AI_dir, "normal_AI", normal_config_path);
+    create_AI(dumb_AI_dir, "dumb_AI", dumb_config_path);
+
+    double winrate = calcWinrate(normal_AI_dir.path() / "main", 
+            dumb_AI_dir.path() / "main", 3);
+
+    EXPECT_GE(winrate, 0.6) << "AI with less evals somehow won?";
 }
