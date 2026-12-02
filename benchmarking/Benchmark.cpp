@@ -29,6 +29,7 @@ bool simulate_game(std::string AI_1, std::string AI_2, int expected_winner){
     if (log.is_open()){
         std::getline(log, result);
     }
+    if (result == "TimeoutError") throw result;
 
     if (expected_winner == 1 && result == std::string("player 1 wins")) return true;
     if (expected_winner == 2 && result == std::string("player 2 wins")) return true;

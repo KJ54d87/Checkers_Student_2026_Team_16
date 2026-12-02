@@ -99,3 +99,45 @@ TEST(ThreadPoolBenchmark, increased_evals_wins){
 
     EXPECT_GE(winrate, 0.6) << "AI with less evals somehow won?";
 }
+
+TEST(ThreadPoolBenchmark, balance_evals_vs_sims){
+    std::ofstream perf_record("record.txt");
+    if (!perf_record.is_open()) throw "Unable to open record.txt";
+    perf_record.close();
+
+    system("lscpu >> record.txt");
+    system("uname -a  >> record.txt");
+    system("uptime  >> record.txt");
+
+    perf_record.open("record.txt", std::ios_base::app);
+    if (!perf_record.is_open()) throw "Unable to open record.txt";
+    perf_record << "trials, time (M), winrate (vs random), uptime\n";
+
+    int max_evals=5;
+    int max_sims=2000;
+
+    perf_record.open("record.txt", std::ios_base::app);
+    for (int evals = 1; evals <= max_evals; evals++){
+        for (int sims = 250; sims <= max_sims; sims+=250){
+            auto AI_dir = create_uncontested_tmp_dir();
+
+            fs::path config_path = AI_dir.path() / "config.txt";
+            std::ofstream config_file{config_path};
+            config_file << "EVALUATIONS\n" << evals 
+                        << "SIMULATIONS\n" << sims;
+            config_file.close();
+
+            create_AI(AI_dir, "normal_AI", config_path);
+            
+            try {
+                [[maybe_unused]] double winrateOurVsPoor = calcWinrate(config_path / "main", randomAI, 1);
+            } catch (const std::string& e){
+                perf_record << evals << " " << sims << "failed\n";
+                break;
+            }
+            perf_record << evals << " " << sims << "sucess\n";
+        }
+    }
+    
+    perf_record.close();
+}

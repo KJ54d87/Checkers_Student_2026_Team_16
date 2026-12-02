@@ -9,7 +9,7 @@ namespace fs = std::filesystem;
 
 const std::string commandStart("cd ../Tools/ && python3 AI_Runner.py 8 8 3 \
 l ");
-const std::string commandEnd(" | grep -E \"Tie|player\" > ");
+const std::string commandEnd(" | grep -E \"Tie|player|TimeoutError\" > ");
 const std::string logFile("log");
 const std::string randomAI("Sample_AIs/Random_AI/main.py"); 
 const std::string poorAI("Sample_AIs/Poor_AI/main.py"); 
