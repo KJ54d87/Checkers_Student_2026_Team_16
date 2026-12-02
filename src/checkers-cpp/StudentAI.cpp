@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <utility>
 #include <mutex>
+#include <iostream>
 
 //The following part should be completed by students.
 //The students can modify anything except the class name and exisiting functions and varibles.
@@ -197,8 +198,9 @@ int MCTree::rollout(const MCTSNode& node) {
         }
 
         // Pick uniformly across all legal moves.
+        auto gen = std::mt19937(std::random_device{}());
         std::uniform_int_distribution<size_t> pick(0, moves.size() - 1);
-        const Move& move = moves[pick(rng)];
+        const Move& move = moves[pick(gen)];
         simBoard.makeMove(move, currentPlayer);
         currentPlayer = nextPlayer;
     }
@@ -245,7 +247,7 @@ Move MCTree::search(int simulations) {
             node = node->expandOne();
         }
         
-        auto back = [this, node](){backpropagate(*node, rollout(*node));};
+        auto back = [this, node](){ backpropagate(*node, rollout(*node));};
         ThreadPool2 pool{};
         for (int i = 0; i < EVALUATIONS; i++) pool.enqueue(back);
     }
