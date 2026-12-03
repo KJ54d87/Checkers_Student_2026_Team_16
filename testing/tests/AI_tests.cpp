@@ -75,3 +75,7 @@ TEST(AItest, GoodVsOur) {
     EXPECT_GE(winrateOurVsAverage, expectedWinrate) << "Our AI vs AverageAI \
         failed"; 
 }
+
+TEST(AI_benchmark, perfAI){
+    
+}

@@ -6,6 +6,9 @@
 #include <random>
 #include <vector>
 #include <mutex>
+#include <unordered_map>
+#include <utility>
+#include <string>
 #pragma once
 
 //The following part should be completed by students.
@@ -81,11 +84,19 @@ class MCTree {
     int rollout(const MCTSNode& node);
     static int oppositePlayer(int player);
     void backpropagate(MCTSNode& node, int result);
+    
+    static string perfectBoardHash(Board& board); //Very much a class function but 
+                                        // I don't want to deal with subclasses
+                                        // to add one function.
+    static unordered_map<string, vector<vector<Move>>> moveCache;
 
   public:
     MCTree(const Board& position, int aiPlayer, double explorationRate);
     Move search(int simulations);
+    static vector<vector<Move>> cachedGetAllPossibleMoves(Board& board, int player);
 };
+
+
 
 #endif //STUDENTAI_H
 

@@ -5,6 +5,7 @@
 #include <utility>
 #include <mutex>
 #include <iostream>
+#include <utility>
 
 //The following part should be completed by students.
 //The students can modify anything except the class name and exisiting functions and varibles.
@@ -34,29 +35,29 @@ int MCTree::oppositePlayer(int player) {
 }
 
 MCTree::MCTSNode::MCTSNode(const Board& position, const Move& incomingMove,
-                           int playerToMove, MCTSNode* parentNode)
+        int playerToMove, MCTSNode* parentNode)
     : board(position), move(incomingMove), parent(parentNode), children(),
-      unexpandedMoves(), result(0), movingPlayer(playerToMove), w_i(0.0),
-      s_i(0) {
-    if (movingPlayer != 1 && movingPlayer != 2) {
-        throw invalid_argument("MCTSNode player must be 1 or 2");
-    }
+    unexpandedMoves(), result(0), movingPlayer(playerToMove), w_i(0.0),
+    s_i(0) {
+        if (movingPlayer != 1 && movingPlayer != 2) {
+            throw invalid_argument("MCTSNode player must be 1 or 2");
+        }
 
-    // Catch ties and return sentinel
-    if (board.tieCount >= board.tieMax) {
-        result = DRAW;
-        return;
-    }
+        // Catch ties and return sentinel
+        if (board.tieCount >= board.tieMax) {
+            result = DRAW;
+            return;
+        }
 
-    const auto movesByChecker = board.getAllPossibleMoves(movingPlayer);
-    for (const auto& checkerMoves : movesByChecker) {
-        unexpandedMoves.insert(unexpandedMoves.end(), checkerMoves.begin(),
-                               checkerMoves.end());
+        const auto movesByChecker = MCTree::cachedGetAllPossibleMoves(board, movingPlayer);
+        for (const auto& checkerMoves : movesByChecker) {
+            unexpandedMoves.insert(unexpandedMoves.end(), checkerMoves.begin(),
+                    checkerMoves.end());
+        }
+        if (unexpandedMoves.empty()) {
+            result = oppositePlayer(movingPlayer);
+        }
     }
-    if (unexpandedMoves.empty()) {
-        result = oppositePlayer(movingPlayer);
-    }
-}
 
 MCTree::MCTSNode* MCTree::MCTSNode::expandOne() {
     if (isTerminal() || isFullyExpanded()) {
@@ -69,7 +70,7 @@ MCTree::MCTSNode* MCTree::MCTSNode::expandOne() {
     nextBoard.makeMove(nextMove, movingPlayer);
 
     unique_ptr<MCTSNode> child(
-        new MCTSNode(nextBoard, nextMove, oppositePlayer(movingPlayer), this));
+            new MCTSNode(nextBoard, nextMove, oppositePlayer(movingPlayer), this));
     children.push_back(std::move(child));
     unexpandedMoves.pop_back();
     return children.back().get();
@@ -120,47 +121,47 @@ const Move& MCTree::MCTSNode::getNextUnexpandedMove() const {
 
 MCTree::MCTree(const Board& position, int aiPlayer, double explorationRate)
     : explorationRate(explorationRate), root(position, Move(), aiPlayer),
-      player(aiPlayer) {}
+    player(aiPlayer) {}
 
-MCTree::MCTSNode& MCTree::selectChild(MCTSNode& node, int s) {
-    const auto& children = node.getChildren();
-    if (children.empty()) {
-        throw std::logic_error("Cannot select a child from a childless node");
-    }
-
-    vector<std::pair<double, MCTSNode*>> scores;
-    scores.reserve(children.size());
-
-    for (const auto& child : children) {
-        if (child->s_i == 0) {
-            return *child;
+    MCTree::MCTSNode& MCTree::selectChild(MCTSNode& node, int s) {
+        const auto& children = node.getChildren();
+        if (children.empty()) {
+            throw std::logic_error("Cannot select a child from a childless node");
         }
 
-        const double score =
-            child->averageReward() +
-            explorationRate * std::sqrt(std::log1p(s) / child->s_i);
-        scores.emplace_back(score, child.get());
+        vector<std::pair<double, MCTSNode*>> scores;
+        scores.reserve(children.size());
+
+        for (const auto& child : children) {
+            if (child->s_i == 0) {
+                return *child;
+            }
+
+            const double score =
+                child->averageReward() +
+                explorationRate * std::sqrt(std::log1p(s) / child->s_i);
+            scores.emplace_back(score, child.get());
+        }
+
+        const auto best =
+            std::max_element(scores.begin(), scores.end(),
+                    [](const std::pair<double, MCTSNode*>& a,
+                        const std::pair<double, MCTSNode*>& b) {
+                    return a.first < b.first;
+                    });
+
+        return *best->second;
     }
 
-    const auto best =
-        std::max_element(scores.begin(), scores.end(),
-                         [](const std::pair<double, MCTSNode*>& a,
-                            const std::pair<double, MCTSNode*>& b) {
-                             return a.first < b.first;
-                         });
-
-    return *best->second;
-}
-
 bool probeImmediateWin(Board& board, const Move& move, int player,
-                       int nextPlayer) {
+        int nextPlayer) {
     const int tieCount = board.tieCount;
     const int blackCount = board.blackCount;
     const int whiteCount = board.whiteCount;
 
     board.makeMove(move, player);
     const bool won = board.tieCount < board.tieMax &&
-                     board.getAllPossibleMoves(nextPlayer).empty();
+        MCTree::cachedGetAllPossibleMoves(board, nextPlayer).empty();
     board.Undo();
 
     board.tieCount = tieCount;
@@ -182,7 +183,7 @@ int MCTree::rollout(const MCTSNode& node) {
             return DRAW;
 
         vector<Move> moves{};
-        for (const auto& group : simBoard.getAllPossibleMoves(currentPlayer)) {
+        for (const auto& group : MCTree::cachedGetAllPossibleMoves(simBoard, currentPlayer)) {
             moves.insert(moves.end(), group.begin(), group.end());
         }
 
@@ -215,11 +216,11 @@ void MCTree::backpropagate(MCTSNode& node, int result) {
     while (current != nullptr) {
         const int rewardedPlayer =
             current->getParent() == nullptr
-                ? player
-                : oppositePlayer(current->getMovingPlayer());
+            ? player
+            : oppositePlayer(current->getMovingPlayer());
         const double reward = result == DRAW             ? DRAW_REWARD
-                              : result == rewardedPlayer ? WIN_REWARD
-                                                         : LOSS_REWARD;
+            : result == rewardedPlayer ? WIN_REWARD
+            : LOSS_REWARD;
         current->recordReward(reward);
         current = current->getParent();
     }
@@ -228,7 +229,7 @@ void MCTree::backpropagate(MCTSNode& node, int result) {
 Move MCTree::search(int simulations) {
     if (simulations <= 0)
         throw invalid_argument(
-            "Simulations must be greater than or equal to zero.");
+                "Simulations must be greater than or equal to zero.");
 
     if (root.isTerminal())
         throw std::logic_error("Cannot search a terminal position.");
@@ -246,7 +247,7 @@ Move MCTree::search(int simulations) {
         if (!node->isTerminal()) {
             node = node->expandOne();
         }
-        
+
         auto back = [this, node](){ backpropagate(*node, rollout(*node));};
         ThreadPool2 pool{};
         for (int i = 0; i < EVALUATIONS; i++) pool.enqueue(back);
@@ -255,34 +256,64 @@ Move MCTree::search(int simulations) {
     const auto& children = root.getChildren();
 
     const auto best = std::max_element(
-        children.begin(), children.end(),
-        [](const std::unique_ptr<MCTSNode>& a,
-           const std::unique_ptr<MCTSNode>& b) { return a->s_i < b->s_i; });
+            children.begin(), children.end(),
+            [](const std::unique_ptr<MCTSNode>& a,
+                const std::unique_ptr<MCTSNode>& b) { return a->s_i < b->s_i; });
 
     return (*best)->getMove();
 }
+
+string MCTree::perfectBoardHash(Board& board){
+    //Basically flatten the board into a string, i.e. hashable
+    string state;
+    state.reserve(board.board.size() * board.board[0].size() + 1);
+
+    for (int i = 0; i < board.board.size(); i++){
+        for (int j = 0; j < board.board[0].size(); j++){ 
+            short s = 1; //Insurance against adding the null charecter
+            if (board.board[i][j].color=="B") s += 2; 
+            if (board.board[i][j].color=="W") s += 4; 
+            if (board.board[i][j].isKing) s += 8;
+            state += (char) s;
+        }
+    }
+    return state;
+}
+
+unordered_map<string, vector<vector<Move>>> MCTree::moveCache{};
+
+vector<vector<Move>> MCTree::cachedGetAllPossibleMoves(Board& board, int player){
+    string key{perfectBoardHash(board) + (char) player}; //player is either 1 or 2 
+    if (MCTree::moveCache.count(key)){
+        return MCTree::moveCache[key];
+    }
+    auto moves = board.getAllPossibleMoves(player);
+    MCTree::moveCache[key] = moves;
+    return moves;
+}
+
 
 ThreadPool2::ThreadPool2(int num_threads){
     stop = false;
     tasks = std::queue<std::function<void()>>();
     for (int i = 0; i<num_threads; i++){
         threads.push_back(std::thread([this]{
-            while (true){
-                queue_mutex.lock();
-                std::function<void()> func;
-                if (!tasks.empty()){
-                    func = tasks.front();
-                    tasks.pop();
-                } else {
-                    if (stop) {
-                        queue_mutex.unlock();
+                    while (true){
+                        queue_mutex.lock();
+                        std::function<void()> func;
+                        if (!tasks.empty()){
+                            func = tasks.front();
+                            tasks.pop();
+                        } else {
+                        if (stop) {
+                            queue_mutex.unlock();
                         return;
+                        }
                     }
-                }
-                queue_mutex.unlock();
-                if (func) func(); //Causing a bad_function_call for some reason
-            }            
-        }));
+                    queue_mutex.unlock();
+                    if (func) func(); 
+                    }            
+                    }));
     }
 }
 
@@ -296,7 +327,7 @@ void ThreadPool2::enqueue(std::function<void()> func){
     queue_mutex.lock();
     tasks.push(func);
     queue_mutex.unlock();
-    
+
 }
 
 bool ThreadPool2::empty(){

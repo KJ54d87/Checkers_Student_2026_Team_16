@@ -9,6 +9,7 @@ set(SOURCE_FILES ../src/checkers-cpp/main.cpp ../src/checkers-cpp/GameLogic.cpp 
 # files. 
 
 add_executable(OurAI ${SOURCE_FILES})
+add_executable(AIBenchmark benchmark/main.cpp)
 
 
 include(FetchContent)
@@ -34,6 +35,13 @@ add_library(benchmarking
   ../benchmarking/Utils.cpp
   ../benchmarking/Benchmark.cpp
 )
+
+
+target_link_libraries(
+  AIBenchmark
+  src 
+)
+target_include_directories(AIBenchmark PUBLIC "../src/checkers-cpp" "${CMAKE_CURRENT_BINARY_DIR}")
 
 enable_testing()
 
