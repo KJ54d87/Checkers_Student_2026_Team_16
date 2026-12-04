@@ -90,6 +90,15 @@ class MCTree {
                                         // to add one function.
     static unordered_map<string, vector<vector<Move>>> moveCache;
 
+    static int b; //Basic read write lock since were in c++ 11
+    static mutex r;
+    static mutex g;
+
+    static void read_lock();
+    static void read_unlock();
+    static void write_lock();
+    static void write_unlock();
+
   public:
     MCTree(const Board& position, int aiPlayer, double explorationRate);
     Move search(int simulations);

@@ -281,15 +281,41 @@ string MCTree::perfectBoardHash(Board& board){
 }
 
 unordered_map<string, vector<vector<Move>>> MCTree::moveCache{};
+int MCTree::b = 0;
+mutex MCTree::r{};
+mutex MCTree::g{};
+
+void MCTree::read_lock() {
+    MCTree::r.lock();
+    MCTree::b++;
+    if (MCTree::b == 1) MCTree::g.lock();
+    MCTree::r.unlock();
+}
+void MCTree::read_unlock() {
+    MCTree::r.lock();
+    MCTree::b--;
+    if (MCTree::b == 0) MCTree::g.unlock();
+    MCTree::r.unlock();
+}
+void MCTree::write_lock() {MCTree::g.lock();}
+void MCTree::write_unlock() {MCTree::g.unlock();}
 
 vector<vector<Move>> MCTree::cachedGetAllPossibleMoves(Board& board, int player){
     string key{perfectBoardHash(board) + (char) player}; //player is either 1 or 2 
+    
+    MCTree::read_lock();
     if (MCTree::moveCache.count(key)){
-        return MCTree::moveCache[key];
+        auto move = MCTree::moveCache[key];
+        MCTree::read_unlock();
+        return move;
     }
+    MCTree::read_unlock();
     auto moves = board.getAllPossibleMoves(player);
+    MCTree::write_lock();
     MCTree::moveCache[key] = moves;
+    MCTree::write_unlock();
     return moves;
+    //return board.getAllPossibleMoves(player);
 }
 
 
