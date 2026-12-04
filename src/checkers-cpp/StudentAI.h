@@ -22,7 +22,8 @@ constexpr int WHITE_PLAYER{2};
 constexpr int DRAW{-1};
 constexpr double EXPLORATION_RATE{1.4};
 constexpr int SIMULATIONS{1500};
-constexpr int EVALUATIONS{2};
+constexpr int EVALUATIONS{1};
+constexpr bool CACHE_ON{1};
 
 class StudentAI : public AI {
   public:

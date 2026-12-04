@@ -301,21 +301,24 @@ void MCTree::write_lock() {MCTree::g.lock();}
 void MCTree::write_unlock() {MCTree::g.unlock();}
 
 vector<vector<Move>> MCTree::cachedGetAllPossibleMoves(Board& board, int player){
-    string key{perfectBoardHash(board) + (char) player}; //player is either 1 or 2 
-    
-    MCTree::read_lock();
-    if (MCTree::moveCache.count(key)){
-        auto move = MCTree::moveCache[key];
+    if (CACHE_ON){
+        string key{perfectBoardHash(board) + (char) player}; //player is either 1 or 2 
+
+        MCTree::read_lock();
+        if (MCTree::moveCache.count(key)){
+            auto move = MCTree::moveCache[key];
+            MCTree::read_unlock();
+            return move;
+        }
         MCTree::read_unlock();
-        return move;
+        auto moves = board.getAllPossibleMoves(player);
+        MCTree::write_lock();
+        MCTree::moveCache[key] = moves;
+        MCTree::write_unlock();
+        return moves;
+    } else {
+        return board.getAllPossibleMoves(player);
     }
-    MCTree::read_unlock();
-    auto moves = board.getAllPossibleMoves(player);
-    MCTree::write_lock();
-    MCTree::moveCache[key] = moves;
-    MCTree::write_unlock();
-    return moves;
-    //return board.getAllPossibleMoves(player);
 }
 
 
@@ -325,16 +328,16 @@ ThreadPool2::ThreadPool2(int num_threads){
     for (int i = 0; i<num_threads; i++){
         threads.push_back(std::thread([this]{
                     while (true){
-                        queue_mutex.lock();
-                        std::function<void()> func;
-                        if (!tasks.empty()){
-                            func = tasks.front();
-                            tasks.pop();
-                        } else {
-                        if (stop) {
-                            queue_mutex.unlock();
-                        return;
-                        }
+                    queue_mutex.lock();
+                    std::function<void()> func;
+                    if (!tasks.empty()){
+                    func = tasks.front();
+                    tasks.pop();
+                    } else {
+                    if (stop) {
+                    queue_mutex.unlock();
+                    return;
+                    }
                     }
                     queue_mutex.unlock();
                     if (func) func(); 
